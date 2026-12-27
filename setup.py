@@ -28,6 +28,7 @@ setup(
         "vachanatts": ["vachanatts"],
         "vachana": ["vachanatts"],
         "realtime": ["RealtimeTTS"],
+        "xajja": ["wasmtime"],
     },
     license="Apache Software License 2.0",
     zip_safe=False,

@@ -43,6 +43,11 @@ file = tts.tts("สวัสดีครับ", speaker_idx="thai_som", filenam
 tts = TTS(pretrained="makham_paradee")
 file = tts.tts("สวัสดีค่ะ", filename="output.wav")
 
+# Use Xajja TTS (one male voice, 0.84 MB download, CPU only; needs: pip install pythaitts[xajja])
+# Xajja TTS Sample Rate is 24000 Hz
+tts = TTS(pretrained="xajja")
+file = tts.tts("นัดกันวันที่ 14 ก.พ. เวลา 9.45 น.", filename="output.wav")
+
 # Use MakHamTTS (Kokoro-82M Thai base model, voices: newvoice_female, newvoice_male)
 # MakHamTTS Sample Rate is 24000 Hz
 tts = TTS(pretrained="makham")
