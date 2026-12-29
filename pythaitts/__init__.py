@@ -44,7 +44,7 @@ class TTS:
         **kwargs,
     ) -> None:
         """
-        :param str pretrained: TTS pretrained (fastthaig2p, makham, makham_paradee, lunarlist_onnx, khanomtan, lunarlist, vachana)
+        :param str pretrained: TTS pretrained (fastthaig2p, makham, makham_paradee, lunarlist_onnx, khanomtan, lunarlist, vachana, capy)
         :param str mode: pretrained mode (fastthaig2p, makham, makham_paradee, lunarlist_onnx, and vachana don't support)
         :param str version: model version (default is 1.0 or 1.1)
         :param str device: device for running model. (fastthaig2p, makham, makham_paradee, lunarlist_onnx, and vachana support CPU only.)
@@ -72,6 +72,9 @@ class TTS:
 
         For makham and makham_paradee tts models, \
         You can see more about MakHamTTS at `https://huggingface.co/pythainlp/MakHamTTS <https://huggingface.co/pythainlp/MakHamTTS>`_
+
+        For capy tts model, \
+        You can see more about Capy Nano TTS at `https://huggingface.co/redeian/capy-nano-tts <https://huggingface.co/redeian/capy-nano-tts>`_
         """
         self.pretrained = pretrained
         self.mode = mode
@@ -106,6 +109,9 @@ class TTS:
         elif self.pretrained in ("makham_paradee", "MakHamTTS_paradee"):
             from pythaitts.pretrained.makham import MakHamTTSParadee
             self.model = MakHamTTSParadee(**kwargs)
+        elif self.pretrained == "capy":
+            from pythaitts.pretrained.capy import CapyTTS
+            self.model = CapyTTS(**kwargs)
         else:
             raise NotImplementedError(
                 "PyThaiTTS doesn't support %s pretrained." % self.pretrained
@@ -161,6 +167,10 @@ class TTS:
             custom_dict if custom_dict is not None else getattr(self, "custom_dict", None)
         )
 
+        # Capy Nano has its own text normalization in the model frontend.
+        if self.pretrained == "capy":
+            preprocess = False
+
         # Preprocess text if requested
         if preprocess:
             from pythaitts.preprocess import preprocess_text
@@ -169,7 +179,7 @@ class TTS:
                 text = preprocess_text(text, custom_dict=effective_custom_dict)
             else:
                 text = preprocess_text(text)
-        elif self.pretrained not in ("fastthaig2p", "FastThaiG2P") and effective_custom_dict:
+        elif self.pretrained not in ("fastthaig2p", "FastThaiG2P", "capy") and effective_custom_dict:
             from pythaitts.preprocess import preprocess_text
 
             text = preprocess_text(
@@ -228,6 +238,17 @@ class TTS:
                 filename=filename,
                 **call_kwargs,
             )
+        elif self.pretrained == "capy":
+            call_kwargs = dict(kwargs)
+            if effective_custom_dict is not None:
+                call_kwargs["custom_dict"] = effective_custom_dict
+            return self.model(
+                text=text,
+                speaker_idx=speaker_idx,
+                return_type=return_type,
+                filename=filename,
+                **call_kwargs,
+            )
         if speaker_idx in ("thai_som", "newvoice_female", None):
             speaker_idx = "Linda"
         return self.model(
@@ -265,6 +286,11 @@ class TTS:
         effective_custom_dict = (
             custom_dict if custom_dict is not None else getattr(self, "custom_dict", None)
         )
+
+        # Capy Nano normalizes text inside the model backend, not in the
+        # generic streaming chunker.
+        if self.pretrained == "capy":
+            preprocess = False
 
         if self.pretrained in ("fastthaig2p", "FastThaiG2P"):
             if speaker_idx in ("Linda", "newvoice_female", None):
