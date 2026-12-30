@@ -1,117 +1,103 @@
 # -*- coding: utf-8 -*-
-"""Unit tests for the Capy Nano TTS backend.
+"""Tests for the Capy Nano TTS backend.
 
-The default tests do not use the network. Set CAPY_RUN_INTEGRATION=1 to run the
-real Hugging Face download + ONNX synthesis test (about 1 MB on first run).
+The default tests need no network. The others need the model: set CAPY_MODEL_DIR to a folder with
+model.bin and text.bin.gz, or CAPY_RUN_INTEGRATION=1 to download it (1.9 MB).
 """
 import os
+import tempfile
 import unittest
 from unittest.mock import patch
 
 import numpy as np
 
 from pythaitts import TTS
-from pythaitts.pretrained.capy import (
-    normalize_for_speech,
-    phonemes_to_ids,
-    resolve_voice,
-)
+from pythaitts.pretrained.capy import resolve_voice
+from pythaitts.pretrained.capy.english import english_numbers
+from pythaitts.pretrained.capy.normalize import normalize, prepare
+from pythaitts.pretrained.capy.text import split_sentences
 
 
-class TestCapyNormalization(unittest.TestCase):
-    def test_phone_spaces(self):
-        self.assertEqual(
-            normalize_for_speech("โทร 02 123 4567"),
-            "โทร 02-123-4567",
-        )
+class TestCapyText(unittest.TestCase):
+    def test_numbers_and_units(self):
+        self.assertEqual(normalize("1,250 บาท"), "หนึ่งพันสองร้อยห้าสิบ บาท")
+        self.assertEqual(normalize("21"), "ยี่สิบเอ็ด")
 
-    def test_mobile_spaces(self):
-        self.assertEqual(
-            normalize_for_speech("โทร 081 234 5678"),
-            "โทร 081-234-5678",
-        )
+    def test_time_is_not_a_price(self):
+        self.assertEqual(prepare("เวลา 14.30 น."), "เวลา 14:30 น.")
+        self.assertEqual(prepare("ราคา 14.30 บาท"), "ราคา 14.30 บาท")
 
-    def test_time_dot(self):
-        self.assertEqual(
-            normalize_for_speech("นัดประชุมเวลา 14.30 น."),
-            "นัดประชุมเวลา 14:30 น.",
-        )
+    def test_codes_phones_and_postcodes_are_spelled(self):
+        self.assertEqual(prepare("รหัส OTP ของคุณคือ 4829"), "รหัส OTP ของคุณคือ 4 8 2 9")
+        self.assertEqual(prepare("โทร 081 234 5678"), "โทร 081-234-5678")
+        self.assertEqual(prepare("กรุงเทพฯ 10110"), "กรุงเทพฯ 1 0 1 1 0")
 
-    def test_price_decimal_is_preserved(self):
-        self.assertEqual(
-            normalize_for_speech("ราคา 14.30 บาท"),
-            "ราคา 14.30 บาท",
-        )
+    def test_english_numbers(self):
+        self.assertEqual(english_numbers("$25 in 2026"), "twenty five dollars in twenty twenty six")
 
-    def test_postcode_context(self):
-        self.assertEqual(
-            normalize_for_speech("กรุงเทพฯ 10110"),
-            "กรุงเทพฯ 1 0 1 1 0",
-        )
+    def test_sentences(self):
+        self.assertEqual(split_sentences("สวัสดี. ไปไหน? ดี!"), ["สวัสดี.", "ไปไหน?", "ดี!"])
+        self.assertEqual(len(split_sentences("เวลา 9.00 น. ถึง 10.00 น.")), 1)
+        self.assertTrue(all(len(s) <= 220 for s in split_sentences("กขค " * 300)))
 
 
-class TestCapyVoicesAndPhonemes(unittest.TestCase):
-    def test_website_default_voice_is_male(self):
-        self.assertEqual(resolve_voice(None), "clean_male")
-        self.assertEqual(resolve_voice("thai_som"), "clean_male")
-        self.assertEqual(resolve_voice("male"), "clean_male")
-
-    def test_female_and_legacy_aliases(self):
-        self.assertEqual(resolve_voice("clean_female"), "clean_female")
-        self.assertEqual(resolve_voice("newvoice_female"), "clean_female")
-        self.assertEqual(resolve_voice("Linda"), "clean_female")
-
-    def test_unknown_voice_raises(self):
+class TestCapyDispatch(unittest.TestCase):
+    def test_voices(self):
+        for name in (None, "thai_som", "female", "clean_female", "Linda"):
+            self.assertEqual(resolve_voice(name), "female")
+        self.assertEqual(resolve_voice("male"), "male")
         with self.assertRaises(ValueError):
-            resolve_voice("not-a-capy-voice")
+            resolve_voice("nobody")
 
-    def test_phonemes_are_wrapped_with_bos_eos(self):
-        self.assertEqual(
-            phonemes_to_ids("ka", {"k": 1, "a": 2}),
-            [0, 1, 2, 0],
-        )
-
-    def test_unknown_phoneme_raises(self):
-        with self.assertRaises(ValueError):
-            phonemes_to_ids("ka", {"k": 1})
-
-
-class TestCapyTTSWrapper(unittest.TestCase):
     @patch("pythaitts.pretrained.capy.CapyTTS")
-    def test_tts_dispatch_uses_capy_backend(self, capy_cls):
-        tts = TTS(pretrained="capy", custom_dict={"เพชรบุรี": "เพ็ด-ชะ-บุ-รี"})
-        self.assertIs(tts.model, capy_cls.return_value)
-        capy_cls.assert_called_once()
-
-        tts.tts("ทดสอบ", speaker_idx="clean_female", filename="out.wav")
-        call = tts.model.call_args
-        self.assertEqual(call.kwargs["speaker_idx"], "clean_female")
-        self.assertEqual(call.kwargs["return_type"], "file")
-        self.assertEqual(call.kwargs["filename"], "out.wav")
-        self.assertEqual(call.kwargs["custom_dict"], {"เพชรบุรี": "เพ็ด-ชะ-บุ-รี"})
+    def test_tts_keeps_numbers_and_applies_custom_dict(self, capy_cls):
+        tts = TTS(pretrained="capy", custom_dict={"เพชรบุรี": "เพ็ดชะบุรี"})
+        capy_cls.assert_called_once_with()
+        tts.tts("ไปเพชรบุรี 12 วัน", speaker_idx="male", filename="out.wav")
+        tts.model.assert_called_once_with(
+            text="ไปเพ็ดชะบุรี 12 วัน", speaker_idx="male", return_type="file", filename="out.wav"
+        )
 
 
 @unittest.skipUnless(
-    os.environ.get("CAPY_RUN_INTEGRATION"),
-    "set CAPY_RUN_INTEGRATION=1 to test the Hugging Face download",
+    os.environ.get("CAPY_MODEL_DIR") or os.environ.get("CAPY_RUN_INTEGRATION"),
+    "set CAPY_MODEL_DIR or CAPY_RUN_INTEGRATION=1 to test with the model",
 )
-class TestCapyIntegration(unittest.TestCase):
-    def test_cached_hugging_face_model_synthesizes(self):
-        tts = TTS(pretrained="capy")
-        wave = tts.tts(
-            "สวัสดีครับ",
-            speaker_idx="clean_male",
-            return_type="waveform",
-        )
-        self.assertEqual(wave.dtype, np.float32)
-        self.assertGreater(len(wave), 0)
-        self.assertEqual(tts.model.sample_rate, 24000)
+class TestCapyModel(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tts = TTS(pretrained="capy", model_dir=os.environ.get("CAPY_MODEL_DIR"))
 
-    def test_default_voice_is_male_from_empty_speaker(self):
-        tts = TTS(pretrained="capy")
-        wave = tts.tts("สวัสดีครับ", return_type="waveform")
-        self.assertEqual(wave.dtype, np.float32)
-        self.assertGreater(len(wave), 0)
+    def phonemes(self, text):
+        return self.tts.model.text.encode(text)[2]
+
+    def test_phonemes(self):
+        self.assertEqual(self.phonemes("สวัสดีค่ะ"), "sa↓.wat↓.diː→ kʰaʔ↘")
+        self.assertEqual(self.phonemes("What's"), "wˌʌts")
+
+    def test_audio(self):
+        for voice in ("female", "male"):
+            x = self.tts.tts("สวัสดี Bangkok", speaker_idx=voice, return_type="waveform")
+            self.assertEqual(x.dtype, np.float32)
+            self.assertLessEqual(np.abs(x).max(), 1)
+            self.assertGreater(np.sqrt((x * x).mean()), 0.02)
+            fast = self.tts.tts("สวัสดี Bangkok", speaker_idx=voice, return_type="waveform", speed=1.5)
+            self.assertLess(len(fast), 0.85 * len(x))
+
+    def test_file(self):
+        import soundfile as sf
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = self.tts.tts("ทดสอบ", filename=os.path.join(folder, "a.wav"))
+            self.assertEqual(sf.info(path).samplerate, 24000)
+
+    def test_stream(self):
+        parts = list(self.tts.tts_stream("สวัสดีค่ะ วันนี้ 12 มกราคม", return_type="waveform"))
+        self.assertTrue(parts and all(len(p) for p in parts))
+
+    def test_nothing_to_read(self):
+        with self.assertRaises(ValueError):
+            self.tts.tts("🙂", return_type="waveform")
 
 
 if __name__ == "__main__":
