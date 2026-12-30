@@ -44,7 +44,7 @@ class TTS:
         **kwargs,
     ) -> None:
         """
-        :param str pretrained: TTS pretrained (fastthaig2p, makham, makham_paradee, lunarlist_onnx, khanomtan, lunarlist, vachana)
+        :param str pretrained: TTS pretrained (fastthaig2p, makham, makham_paradee, lunarlist_onnx, khanomtan, lunarlist, vachana, xajja)
         :param str mode: pretrained mode (fastthaig2p, makham, makham_paradee, lunarlist_onnx, and vachana don't support)
         :param str version: model version (default is 1.0 or 1.1)
         :param str device: device for running model. (fastthaig2p, makham, makham_paradee, lunarlist_onnx, and vachana support CPU only.)
@@ -72,6 +72,9 @@ class TTS:
 
         For makham and makham_paradee tts models, \
         You can see more about MakHamTTS at `https://huggingface.co/pythainlp/MakHamTTS <https://huggingface.co/pythainlp/MakHamTTS>`_
+
+        For xajja tts model, you must install wasmtime before using the model by pip install wasmtime.
+        You can see more about Xajja TTS at `https://huggingface.co/Eggchad/xajja-tts <https://huggingface.co/Eggchad/xajja-tts>`_
         """
         self.pretrained = pretrained
         self.mode = mode
@@ -106,6 +109,10 @@ class TTS:
         elif self.pretrained in ("makham_paradee", "MakHamTTS_paradee"):
             from pythaitts.pretrained.makham import MakHamTTSParadee
             self.model = MakHamTTSParadee(**kwargs)
+        elif self.pretrained == "xajja":
+            from pythaitts.pretrained.xajja import XajjaTTS
+            kwargs.pop("custom_dict", None)  # applied to the text in tts()
+            self.model = XajjaTTS(**kwargs)
         else:
             raise NotImplementedError(
                 "PyThaiTTS doesn't support %s pretrained." % self.pretrained
@@ -161,6 +168,10 @@ class TTS:
             custom_dict if custom_dict is not None else getattr(self, "custom_dict", None)
         )
 
+        # Xajja TTS reads numbers, dates and ๆ by itself
+        if self.pretrained == "xajja":
+            preprocess = False
+
         # Preprocess text if requested
         if preprocess:
             from pythaitts.preprocess import preprocess_text
@@ -181,6 +192,8 @@ class TTS:
         
         if self.pretrained == "lunarlist" or self.pretrained == "lunarlist_onnx":
             return self.model(text=text, return_type=return_type, filename=filename)
+        elif self.pretrained == "xajja":
+            return self.model(text=text, return_type=return_type, filename=filename, **kwargs)
         elif self.pretrained == "vachana":
             if speaker_idx in ("thai_som", "Linda", "newvoice_female", None):
                 speaker_idx = "th_f_1"
