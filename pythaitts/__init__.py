@@ -44,7 +44,7 @@ class TTS:
         **kwargs,
     ) -> None:
         """
-        :param str pretrained: TTS pretrained (fastthaig2p, makham, makham_paradee, lunarlist_onnx, khanomtan, lunarlist, vachana, xajja)
+        :param str pretrained: TTS pretrained (fastthaig2p, makham, makham_paradee, lunarlist_onnx, khanomtan, lunarlist, vachana, xajja, capy)
         :param str mode: pretrained mode (fastthaig2p, makham, makham_paradee, lunarlist_onnx, and vachana don't support)
         :param str version: model version (default is 1.0 or 1.1)
         :param str device: device for running model. (fastthaig2p, makham, makham_paradee, lunarlist_onnx, and vachana support CPU only.)
@@ -75,6 +75,8 @@ class TTS:
 
         For xajja tts model, you must install wasmtime before using the model by pip install wasmtime.
         You can see more about Xajja TTS at `https://huggingface.co/Eggchad/xajja-tts <https://huggingface.co/Eggchad/xajja-tts>`_
+
+        You can see more about Capy Nano TTS at `https://huggingface.co/redeian/capy-nano-tts <https://huggingface.co/redeian/capy-nano-tts>`_
         """
         self.pretrained = pretrained
         self.mode = mode
@@ -113,6 +115,10 @@ class TTS:
             from pythaitts.pretrained.xajja import XajjaTTS
             kwargs.pop("custom_dict", None)  # applied to the text in tts()
             self.model = XajjaTTS(**kwargs)
+        elif self.pretrained == "capy":
+            from pythaitts.pretrained.capy import CapyTTS
+            kwargs.pop("custom_dict", None)  # applied to the text in tts()
+            self.model = CapyTTS(**kwargs)
         else:
             raise NotImplementedError(
                 "PyThaiTTS doesn't support %s pretrained." % self.pretrained
@@ -168,8 +174,8 @@ class TTS:
             custom_dict if custom_dict is not None else getattr(self, "custom_dict", None)
         )
 
-        # Xajja TTS reads numbers, dates and ๆ by itself
-        if self.pretrained == "xajja":
+        # Xajja TTS and Capy Nano TTS read numbers, dates and ๆ by themselves
+        if self.pretrained in ("xajja", "capy"):
             preprocess = False
 
         # Preprocess text if requested
@@ -241,6 +247,14 @@ class TTS:
                 filename=filename,
                 **call_kwargs,
             )
+        elif self.pretrained == "capy":
+            return self.model(
+                text=text,
+                speaker_idx=speaker_idx,
+                return_type=return_type,
+                filename=filename,
+                **kwargs,
+            )
         if speaker_idx in ("thai_som", "newvoice_female", None):
             speaker_idx = "Linda"
         return self.model(
@@ -278,6 +292,10 @@ class TTS:
         effective_custom_dict = (
             custom_dict if custom_dict is not None else getattr(self, "custom_dict", None)
         )
+
+        # Capy Nano TTS reads numbers, dates and ๆ by itself
+        if self.pretrained == "capy":
+            preprocess = False
 
         if self.pretrained in ("fastthaig2p", "FastThaiG2P"):
             if speaker_idx in ("Linda", "newvoice_female", None):

@@ -38,6 +38,11 @@ from pythaitts import TTS
 tts = TTS(pretrained="fastthaig2p")
 file = tts.tts("สวัสดีครับ", speaker_idx="thai_som", filename="output.wav")
 
+# Use Capy Nano TTS v0.3 (Thai + English, 2 voices, 1.9 MB download, CPU only, no extra dependency)
+# Capy Nano TTS Sample Rate is 24000 Hz
+tts = TTS(pretrained="capy")
+file = tts.tts("สวัสดีค่ะ ยินดีต้อนรับสู่ Bangkok", speaker_idx="female", filename="output.wav")  # or "male"
+
 # Use MakHamTTS Paradee (standalone, single-voice 8MB quantized INT8 ONNX model, offline without download)
 # MakHamTTS Paradee Sample Rate is 24000 Hz
 tts = TTS(pretrained="makham_paradee")
