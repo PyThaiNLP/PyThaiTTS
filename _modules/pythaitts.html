@@ -5,14 +5,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>pythaitts &mdash; PyThaiTTS 217bd8d documentation</title>
+  <title>pythaitts &mdash; PyThaiTTS 6304d19 documentation</title>
       <link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=03e43079" />
       <link rel="stylesheet" type="text/css" href="../_static/css/theme.css?v=9edc463e" />
 
   
       <script src="../_static/jquery.js?v=5d32c60e"></script>
       <script src="../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../_static/documentation_options.js?v=49ed083f"></script>
+      <script src="../_static/documentation_options.js?v=8ee625a8"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
     <script src="../_static/js/theme.js"></script>
@@ -116,7 +116,7 @@
         <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""</span>
-<span class="sd">        :param str pretrained: TTS pretrained (fastthaig2p, makham, makham_paradee, lunarlist_onnx, khanomtan, lunarlist, vachana)</span>
+<span class="sd">        :param str pretrained: TTS pretrained (fastthaig2p, makham, makham_paradee, lunarlist_onnx, khanomtan, lunarlist, vachana, xajja, capy)</span>
 <span class="sd">        :param str mode: pretrained mode (fastthaig2p, makham, makham_paradee, lunarlist_onnx, and vachana don't support)</span>
 <span class="sd">        :param str version: model version (default is 1.0 or 1.1)</span>
 <span class="sd">        :param str device: device for running model. (fastthaig2p, makham, makham_paradee, lunarlist_onnx, and vachana support CPU only.)</span>
@@ -144,6 +144,11 @@
 
 <span class="sd">        For makham and makham_paradee tts models, \</span>
 <span class="sd">        You can see more about MakHamTTS at `https://huggingface.co/pythainlp/MakHamTTS &lt;https://huggingface.co/pythainlp/MakHamTTS&gt;`_</span>
+
+<span class="sd">        For xajja tts model, you must install wasmtime before using the model by pip install wasmtime.</span>
+<span class="sd">        You can see more about Xajja TTS at `https://huggingface.co/Eggchad/xajja-tts &lt;https://huggingface.co/Eggchad/xajja-tts&gt;`_</span>
+
+<span class="sd">        You can see more about Capy Nano TTS at `https://huggingface.co/redeian/capy-nano-tts &lt;https://huggingface.co/redeian/capy-nano-tts&gt;`_</span>
 <span class="sd">        """</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">pretrained</span> <span class="o">=</span> <span class="n">pretrained</span>
         <span class="bp">self</span><span class="o">.</span><span class="n">mode</span> <span class="o">=</span> <span class="n">mode</span>
@@ -181,6 +186,14 @@
         <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">pretrained</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"makham_paradee"</span><span class="p">,</span> <span class="s2">"MakHamTTS_paradee"</span><span class="p">):</span>
             <span class="kn">from</span><span class="w"> </span><span class="nn">pythaitts.pretrained.makham</span><span class="w"> </span><span class="kn">import</span> <span class="n">MakHamTTSParadee</span>
             <span class="bp">self</span><span class="o">.</span><span class="n">model</span> <span class="o">=</span> <span class="n">MakHamTTSParadee</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">pretrained</span> <span class="o">==</span> <span class="s2">"xajja"</span><span class="p">:</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">pythaitts.pretrained.xajja</span><span class="w"> </span><span class="kn">import</span> <span class="n">XajjaTTS</span>
+            <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"custom_dict"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>  <span class="c1"># applied to the text in tts()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">model</span> <span class="o">=</span> <span class="n">XajjaTTS</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">pretrained</span> <span class="o">==</span> <span class="s2">"capy"</span><span class="p">:</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">pythaitts.pretrained.capy</span><span class="w"> </span><span class="kn">import</span> <span class="n">CapyTTS</span>
+            <span class="n">kwargs</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="s2">"custom_dict"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>  <span class="c1"># applied to the text in tts()</span>
+            <span class="bp">self</span><span class="o">.</span><span class="n">model</span> <span class="o">=</span> <span class="n">CapyTTS</span><span class="p">(</span><span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
             <span class="k">raise</span> <span class="ne">NotImplementedError</span><span class="p">(</span>
                 <span class="s2">"PyThaiTTS doesn't support </span><span class="si">%s</span><span class="s2"> pretrained."</span> <span class="o">%</span> <span class="bp">self</span><span class="o">.</span><span class="n">pretrained</span>
@@ -245,6 +258,10 @@
             <span class="n">custom_dict</span> <span class="k">if</span> <span class="n">custom_dict</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"custom_dict"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
         <span class="p">)</span>
 
+        <span class="c1"># Xajja TTS and Capy Nano TTS read numbers, dates and ๆ by themselves</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">pretrained</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"xajja"</span><span class="p">,</span> <span class="s2">"capy"</span><span class="p">):</span>
+            <span class="n">preprocess</span> <span class="o">=</span> <span class="kc">False</span>
+
         <span class="c1"># Preprocess text if requested</span>
         <span class="k">if</span> <span class="n">preprocess</span><span class="p">:</span>
             <span class="kn">from</span><span class="w"> </span><span class="nn">pythaitts.preprocess</span><span class="w"> </span><span class="kn">import</span> <span class="n">preprocess_text</span>
@@ -265,6 +282,8 @@
         
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">pretrained</span> <span class="o">==</span> <span class="s2">"lunarlist"</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">pretrained</span> <span class="o">==</span> <span class="s2">"lunarlist_onnx"</span><span class="p">:</span>
             <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="n">text</span><span class="p">,</span> <span class="n">return_type</span><span class="o">=</span><span class="n">return_type</span><span class="p">,</span> <span class="n">filename</span><span class="o">=</span><span class="n">filename</span><span class="p">)</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">pretrained</span> <span class="o">==</span> <span class="s2">"xajja"</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="p">(</span><span class="n">text</span><span class="o">=</span><span class="n">text</span><span class="p">,</span> <span class="n">return_type</span><span class="o">=</span><span class="n">return_type</span><span class="p">,</span> <span class="n">filename</span><span class="o">=</span><span class="n">filename</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
         <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">pretrained</span> <span class="o">==</span> <span class="s2">"vachana"</span><span class="p">:</span>
             <span class="k">if</span> <span class="n">speaker_idx</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"thai_som"</span><span class="p">,</span> <span class="s2">"Linda"</span><span class="p">,</span> <span class="s2">"newvoice_female"</span><span class="p">,</span> <span class="kc">None</span><span class="p">):</span>
                 <span class="n">speaker_idx</span> <span class="o">=</span> <span class="s2">"th_f_1"</span>
@@ -312,6 +331,14 @@
                 <span class="n">filename</span><span class="o">=</span><span class="n">filename</span><span class="p">,</span>
                 <span class="o">**</span><span class="n">call_kwargs</span><span class="p">,</span>
             <span class="p">)</span>
+        <span class="k">elif</span> <span class="bp">self</span><span class="o">.</span><span class="n">pretrained</span> <span class="o">==</span> <span class="s2">"capy"</span><span class="p">:</span>
+            <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="p">(</span>
+                <span class="n">text</span><span class="o">=</span><span class="n">text</span><span class="p">,</span>
+                <span class="n">speaker_idx</span><span class="o">=</span><span class="n">speaker_idx</span><span class="p">,</span>
+                <span class="n">return_type</span><span class="o">=</span><span class="n">return_type</span><span class="p">,</span>
+                <span class="n">filename</span><span class="o">=</span><span class="n">filename</span><span class="p">,</span>
+                <span class="o">**</span><span class="n">kwargs</span><span class="p">,</span>
+            <span class="p">)</span>
         <span class="k">if</span> <span class="n">speaker_idx</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"thai_som"</span><span class="p">,</span> <span class="s2">"newvoice_female"</span><span class="p">,</span> <span class="kc">None</span><span class="p">):</span>
             <span class="n">speaker_idx</span> <span class="o">=</span> <span class="s2">"Linda"</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">model</span><span class="p">(</span>
@@ -352,6 +379,10 @@
         <span class="n">effective_custom_dict</span> <span class="o">=</span> <span class="p">(</span>
             <span class="n">custom_dict</span> <span class="k">if</span> <span class="n">custom_dict</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"custom_dict"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
         <span class="p">)</span>
+
+        <span class="c1"># Capy Nano TTS reads numbers, dates and ๆ by itself</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">pretrained</span> <span class="o">==</span> <span class="s2">"capy"</span><span class="p">:</span>
+            <span class="n">preprocess</span> <span class="o">=</span> <span class="kc">False</span>
 
         <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">pretrained</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"fastthaig2p"</span><span class="p">,</span> <span class="s2">"FastThaiG2P"</span><span class="p">):</span>
             <span class="k">if</span> <span class="n">speaker_idx</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"Linda"</span><span class="p">,</span> <span class="s2">"newvoice_female"</span><span class="p">,</span> <span class="kc">None</span><span class="p">):</span>
