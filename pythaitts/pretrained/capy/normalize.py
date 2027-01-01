@@ -217,12 +217,46 @@ def _number(m):
         return _decimal(m[0])
     return ("ลบ" if m[0][0] == "-" else "") + _digits(whole) + ("จุด" + _digits(part) if dot else "")
 
+# PyThaiNLP keeps these as one word, but ๆ repeats only the last part: ฝนตกหนักๆ -> ฝนตกหนักหนัก.
+# "ม" and "บ" are stray dictionary entries: ขนมมาก is split as ขน|มมาก. Listed one by one because
+# many similar words are repeated whole or not split at all (แข็งแรง, น้ำหนัก, ผู้ใหญ่).
+_REPEAT_TAIL = {
+    head + tail: tail
+    for tail, heads in {
+        "มาก": "ม ดี แย่ คิด พูด คนพูด เรื่อง เมฆ",
+        "หนัก": "ตก งาน ทำงาน คิด ป่วย อาการ เน้น เสีย",
+        "แรง": "บ ลม มา ไฟ",
+        "ดัง": "เสียง",
+        "เล็ก": "ตัว ขนาด เด็ก เรื่อง บ้าน เกาะ",
+        "ใหญ่": "ขนาด บ้าน งาน เรื่อง ถนน เส้น",
+        "ยาว": "หาง",
+        "สูง": "ตึก ที่",
+        "ต่ำ": "ที่ เสียง",
+        "เย็น": "น้ำ ห้อง มือ กาแฟ ชา",
+        "ร้อน": "น้ำ ตัว กาแฟ ชา ของ",
+        "บาง": "ผม ผิว มีด",
+        "ไกล": "ทาง ระยะ แต่",
+        "นาน": "ใช้เวลา",
+        "น้อย": "พูด ทีละ",
+        "สวย": "คน",
+        "หวาน": "ขนม ของ น้ำ เสียง",
+        "เค็ม": "น้ำ ของ",
+        "แก่": "คน",
+        "ใหม่": "ตัว สิ่ง เริ่ม",
+        "เก่า": "ของ บ้าน เพื่อน",
+        "กว้าง": "เปิด",
+        "แข็ง": "ของ",
+    }.items()
+    for head in heads.split()
+}
+
 
 def _repeat(m):
     from pythainlp.tokenize import word_tokenize
 
     words = [w for w in word_tokenize(m[1], keep_whitespace=False) if re.search(r"\w", w)]
-    return m[1] + (words[-1] if words else m[1]) * m[3].count("ๆ") + m[2]
+    last = words[-1] if words else m[1]
+    return m[1] + _REPEAT_TAIL.get(last, last) * m[3].count("ๆ") + m[2]
 
 
 def _date(m, d, mo, y):
