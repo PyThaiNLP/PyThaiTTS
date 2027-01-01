@@ -32,6 +32,21 @@ class TestCapyText(unittest.TestCase):
         self.assertEqual(prepare("โทร 081 234 5678"), "โทร 081-234-5678")
         self.assertEqual(prepare("กรุงเทพฯ 10110"), "กรุงเทพฯ 1 0 1 1 0")
 
+    def test_maiyamok_repeats_the_last_word(self):
+        for text, spoken in (
+            ("ขนมมากๆ", "ขนมมากมาก"),
+            ("หอมมาก ๆ", "หอมมากมาก "),
+            ("ตบแรงๆ", "ตบแรงแรง"),
+            ("ฝนตกหนักๆ", "ฝนตกหนักหนัก"),
+            ("ลมแรงๆ", "ลมแรงแรง"),
+            ("ร้อนมากๆๆ", "ร้อนมากมากมาก"),
+            ("เด็กๆ", "เด็กเด็ก"),
+            ("สบายๆ", "สบายสบาย"),
+            ("แข็งแรงๆ", "แข็งแรงแข็งแรง"),
+            ("นักเรียนๆ", "นักเรียนนักเรียน"),
+        ):
+            self.assertEqual(normalize(text), spoken)
+
     def test_english_numbers(self):
         self.assertEqual(english_numbers("$25 in 2026"), "twenty five dollars in twenty twenty six")
 
